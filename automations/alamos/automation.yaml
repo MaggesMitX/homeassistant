@@ -1,0 +1,74 @@
+automation:
+  - id: '1754824406396'
+    alias: "Zusage bei echtem Alarm (Türöffnung)"
+    description: "Sendet Zusage, wenn Alarm per Webhook kommt UND die Tür/Tor geöffnet wird."
+    mode: single
+    
+    trigger:
+      - platform: webhook
+        webhook_id: Einheit1
+        allowed_methods:
+          - POST
+          - PUT
+        local_only: true
+      - platform: webhook
+        webhook_id: Einheit2
+        allowed_methods:
+          - POST
+          - PUT
+        local_only: true
+      - platform: webhook
+        webhook_id: Einheit3
+        allowed_methods:
+          - POST
+          - PUT
+        local_only: true
+
+    condition: []
+
+    action:
+      # Warte darauf, dass die Tür/das Tor geöffnet wird (du verlässt das Haus)
+      - wait_for_trigger:
+          - platform: device
+            device_id: DEVICEXXX  # Bitte durch deine korrekte Device-ID ersetzen
+            entity_id: DEVICEXXX  # Bitte durch deine korrekte Entity-ID ersetzen (z.B. binary_sensor.haustuer_contact)
+            domain: binary_sensor
+            type: opened
+        timeout:
+          hours: 0
+          minutes: 20 # Tipp: Timeout setzen (z.B. 20 min), falls du doch nicht gehst
+          seconds: 0
+        continue_on_timeout: false
+
+      # Sende den Befehl an Alamos
+      - service: rest_command.alarm_feedback_accept
+        data: {}
+      
+      # Kurze Pause, damit der Server antworten kann
+      - delay: "00:00:02"
+
+      # Prüfen ob es geklappt hat und benachrichtigen
+      - choose:
+          # Erfolg (Status 200 oder 204)
+          - conditions:
+              - condition: template
+                value_template: >-
+                  {% set code = states('sensor.alamos_feedback_http_status') %}
+                  {{ code == '200' or code == '204' }}
+            sequence:
+              - service: notify.mobile_app_XXX # Dein Handy
+                data:
+                  title: "Alarm Rückmeldung"
+                  message: "✅ Rückmeldung erfolgreich gesendet."
+          
+          # Fehler (Alles andere)
+          - conditions:
+              - condition: template
+                value_template: >-
+                  {% set code = states('sensor.alamos_feedback_http_status') %}
+                  {{ code != '200' and code != '204' }}
+            sequence:
+              - service: notify.mobile_app_XXX # Dein Handy
+                data:
+                  title: "Alarm Rückmeldung"
+                  message: "❌ Rückmeldung fehlgeschlagen (Status {{ states('sensor.alamos_feedback_http_status') }})."

@@ -1,0 +1,7 @@
+rest_command:
+  alarm_feedback_accept:
+    url: "https://alamos-backend.ey.r.appspot.com/fe2/feedback/user/external?authToken=GEHEIMER_TOKEN&mode=accept" # Bitte GEHEIMER_TOKEN durch deinen echten Token ersetzen
+    method: GET
+  alarm_feedback_reject:
+    url: "https://alamos-backend.ey.r.appspot.com/fe2/feedback/user/external?authToken=GEHEIMER_TOKEN&mode=reject" # Bitte GEHEIMER_TOKEN durch deinen echten Token ersetzen
+    method: GET
