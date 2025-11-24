@@ -1,0 +1,84 @@
+blueprint:
+  name: Smarte Fenstersteuerung (Heizung & Alarm)
+  description: >
+    Schaltet die Heizung SOFORT aus, wenn ein Fenster geöffnet wird, und stellt 
+    die vorherige Temperatur wieder her, wenn alle Fenster geschlossen sind. 
+    Zusätzlich wird eine Benachrichtigung gesendet, wenn das Fenster zu lange offen bleibt.
+  domain: automation
+  input:
+    window_entities:
+      name: Fenstersensoren
+      description: Wähle alle Fenster, die zu diesem einen Thermostat gehören.
+      selector:
+        entity:
+          domain: binary_sensor
+          device_class: [window, door, garage_door, opening]
+          multiple: true
+    
+    climate_entity:
+      name: Thermostat / Heizung
+      description: Das Thermostat, das gesteuert werden soll.
+      selector:
+        entity:
+          domain: climate
+
+    open_duration:
+      name: Verzögerung für Benachrichtigung
+      description: Heizung geht sofort aus, aber nach dieser Zeit kommt die Warnung.
+      default:
+        minutes: 10
+      selector:
+        duration:
+
+    notification_action:
+      name: Aktion (Benachrichtigung)
+      description: Was soll passieren, wenn die Zeit abgelaufen ist?
+      selector:
+        action: {}
+
+mode: restart
+
+trigger:
+  - platform: state
+    entity_id: !input window_entities
+
+variables:
+  windows: !input window_entities
+  thermostat: !input climate_entity
+  is_window_open: >
+    {{ expand(windows) | selectattr('state', 'eq', 'on') | list | count > 0 }}
+
+action:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ is_window_open }}"
+        sequence:
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ not is_state(thermostat, 'off') }}"
+                sequence:
+                  - service: scene.create
+                    data:
+                      scene_id: "before_window_open_{{ this.entity_id.split('.')[1] }}"
+                      snapshot_entities: !input climate_entity
+          
+          - service: climate.set_hvac_mode
+            target:
+              entity_id: !input climate_entity
+            data:
+              hvac_mode: 'off'
+
+          - delay: !input open_duration
+
+          - choose: []
+            default: !input notification_action
+
+      - conditions:
+          - condition: template
+            value_template: "{{ not is_window_open }}"
+        sequence:
+          - service: scene.turn_on
+            target:
+              entity_id: "scene.before_window_open_{{ this.entity_id.split('.')[1] }}"
