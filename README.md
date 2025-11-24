@@ -4,7 +4,7 @@ Willkommen in meinem Home Assistant Repository! Hier teile ich meine selbst erst
 
 Ich nutze Home Assistant, um meinen Alltag effizienter zu gestalten – von der Heizungssteuerung bis hin zu speziellen Automatisierungen für die Freiwillige Feuerwehr.
 
-🔗 **Mehr Details zu meinen Projekten findest du auf meiner Webseite.**
+🔗 **Mehr Details zu meinen Projekten findest du auf [meiner Webseite](https://max-ramacher.de).**
 
 ---
 
